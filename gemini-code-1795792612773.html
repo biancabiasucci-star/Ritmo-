@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ritmo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B1220">
+<title>Ritmo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap">
+<style>
+:root{--bg:#F1F3F6;--surface:#fff;--ink:#0B1220;--mute:#5B6877;--line:#D6DCE4;--accent:#2B59FF;--ok:#0A8F66;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1220;--surface:#161F2E;--ink:#F2F5F9;--mute:#9AA7B8;--line:#2A3646;--accent:#7C99FF;--ok:#3CCB93;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B1220;--surface:#161F2E;--ink:#F2F5F9;--mute:#9AA7B8;--line:#2A3646;--accent:#7C99FF;--ok:#3CCB93;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen[hidden]{display:none}
+
+/* Cronómetro: la pantalla entera cambia de color por fase */
+#p1{--sbg:var(--bg);--sfg:var(--ink);background:var(--sbg);color:var(--sfg);transition:background .35s;padding:12px 20px 18px}
+#p1[data-p=warm]{--sbg:#E08A00;--sfg:#fff}
+#p1[data-p=work]{--sbg:#2447E8;--sfg:#fff}
+#p1[data-p=rest]{--sbg:#079A6B;--sfg:#fff}
+#p1[data-p=paused]{--sbg:#4A5568;--sfg:#fff}
+#p1[data-p=done]{--sbg:#6A35E0;--sfg:#fff}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font:800 26px "Barlow Condensed",Impact,sans-serif;letter-spacing:.06em}
+.gear{border:0;background:rgba(127,127,127,.18);color:inherit;border-radius:12px;height:44px;padding:0 16px;font:600 16px Barlow,sans-serif}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.phase{font:700 34px "Barlow Condensed",sans-serif;letter-spacing:.02em;min-height:40px}
+.time{font:800 clamp(110px,36vw,210px)/.95 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.round{opacity:.85;font-size:18px;min-height:26px;margin-top:6px}
+.bar{height:12px;border-radius:8px;background:rgba(127,127,127,.28);overflow:hidden;margin:0 0 18px}
+.bar i{display:block;height:100%;width:0;background:currentColor;transition:width .25s linear}
+.ctl{display:flex;gap:12px}
+.go{flex:1;height:76px;border:0;border-radius:22px;font:800 30px "Barlow Condensed",sans-serif;letter-spacing:.03em;background:var(--sfg);color:var(--sbg)}
+.rst{width:96px;border:2px solid currentColor;background:transparent;color:inherit;border-radius:22px;font:700 20px "Barlow Condensed",sans-serif}
+
+/* Objetivo */
+#p2{padding:20px 20px 12px;overflow:auto}
+#p2 h2{font:800 40px/1 "Barlow Condensed",sans-serif;margin:6px 0 4px}
+#p2 .sub{color:var(--mute);margin:0 0 16px}
+.gform{display:flex;gap:8px}
+.gform input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:14px;font:500 16px Barlow,sans-serif;-webkit-user-select:text;user-select:text}
+.gform button{border:0;border-radius:14px;background:var(--accent);color:var(--bg);font:700 20px "Barlow Condensed",sans-serif;padding:0 20px}
+.prog{height:8px;background:var(--line);border-radius:6px;margin:16px 0 4px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.count{color:var(--mute);margin:0 0 12px}
+.goals{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.goals li{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 6px 12px 14px}
+.goals input[type=checkbox]{width:28px;height:28px;accent-color:var(--ok);flex:none}
+.goals label{flex:1;overflow-wrap:anywhere;font-size:18px}
+.goals li.ok label{text-decoration:line-through;color:var(--mute)}
+.goals .del{border:0;background:none;color:var(--mute);font-size:20px;width:44px;height:44px}
+.empty{color:var(--mute)}
+
+/* Barra inferior */
+.nav{display:flex;background:var(--surface);border-top:1px solid var(--line)}
+.nav button{flex:1;border:0;background:none;color:var(--mute);padding:12px 0 10px;font:600 15px Barlow,sans-serif;display:grid;justify-items:center;gap:2px}
+.nav button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-selected=true]{color:var(--accent)}
+
+/* Ajustes */
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(5,10,20,.55)}
+.sheet[hidden]{display:none}
+.sheet>div{width:100%;max-width:560px;margin:0 auto;max-height:92%;overflow:auto;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{font:800 28px "Barlow Condensed",sans-serif;margin:0 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:8px}
+.row b{font-weight:600}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 22px Barlow,sans-serif}
+.step output{min-width:58px;text-align:center;font:700 26px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.row select{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px Barlow,sans-serif;padding:0 8px;max-width:55%}
+.close{width:100%;height:56px;border:0;border-radius:16px;background:var(--accent);color:var(--bg);font:800 24px "Barlow Condensed",sans-serif;margin-top:6px}
+
+/* Entrada */
+#splash{position:fixed;inset:0;z-index:50;background:#0B1220;color:#fff;display:grid;place-items:center;font:800 clamp(64px,22vw,120px) "Barlow Condensed",Impact,sans-serif;letter-spacing:.08em;transition:opacity .4s}
+#splash.off{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.sheet>div{animation:none}#p1,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="splash">RITMO</div>
+<div class="app">
+  <section class="screen" id="p1" data-p="idle">
+    <div class="top"><span class="logo">RITMO</span><button class="gear" id="gear">Ajustes</button></div>
+    <div class="mid">
+      <div class="phase" id="phase">Listo para salir</div>
+      <div class="time" id="time">0:00</div>
+      <div class="round" id="round"></div>
+    </div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="ctl"><button class="go" id="go">Empezar</button><button class="rst" id="reset">Reiniciar</button></div>
+  </section>
+
+  <section class="screen" id="p2" hidden>
+    <h2>Mi objetivo</h2>
+    <p class="sub">Escribí qué querés lograr y marcalo cuando lo consigas.</p>
+    <form class="gform" id="gform"><input id="gin" type="text" maxlength="120" placeholder="Ej.: correr 5 km sin parar" aria-label="Escribir un objetivo"><button type="submit">Agregar</button></form>
+    <div class="prog"><i id="gbar"></i></div>
+    <p class="count" id="gcount"></p>
+    <ul class="goals" id="glist"></ul>
+    <p class="empty" id="gempty">Todavía no tenés objetivos. Agregá el primero.</p>
+  </section>
+
+  <nav class="nav" role="tablist">
+    <button role="tab" id="t1" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Cronómetro</button>
+    <button role="tab" id="t2" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></svg>Objetivo</button>
+  </nav>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div role="dialog" aria-label="Ajustes">
+    <h3>Ajustes</h3>
+    <div id="cfg"></div>
+    <div class="row"><b>Sonido al empezar</b><select id="sStart"></select></div>
+    <div class="row"><b>Sonido al terminar</b><select id="sEnd"></select></div>
+    <button class="close" id="close">Listo</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var store={
+    get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+    set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  };
+
+  // Manifiesto PWA en memoria para poder instalar desde enlace HTTPS
+  try{
+    var manifest={
+      name:'Ritmo',
+      short_name:'Ritmo',
+      start_url:'./',
+      display:'standalone',
+      background_color:'#0B1220',
+      theme_color:'#0B1220'
+    };
+    var blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+    var link=document.createElement('link');
+    link.rel='manifest';
+    link.href=URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  }catch(e){}
+
+  setTimeout(function(){$('splash').classList.add('off')},900);
+
+  // Pestañas
+  var tabs=[['t1','p1'],['t2','p2']];
+  tabs.forEach(function(p){$(p[0]).onclick=function(){tabs.forEach(function(q){var on=q[0]===p[0];$(q[0]).setAttribute('aria-selected',on);$(q[1]).hidden=!on})}});
+
+  // Sonidos: [frecuencia, inicio(s), duración(s), onda]
+  var SND={
+    cuenta:[[620,0,.18],[620,.6,.18],[620,1.2,.18],[1240,1.8,.7]],
+    campana:[[880,0,1.2],[1320,0,1],[1760,0,.6]],
+    silbato:[[2500,0,.35,'triangle'],[2500,.5,.7,'triangle']],
+    fanfarria:[[523,0,.2,'triangle'],[659,.2,.2,'triangle'],[784,.4,.2,'triangle'],[1047,.65,.9,'triangle']],
+    alarma:[[880,0,.2,'square'],[660,.25,.2,'square'],[880,.5,.2,'square'],[660,.75,.2,'square'],[880,1,.4,'square']],
+    ninguno:[]
+  };
+  var NAMES={cuenta:'Cuenta 3-2-1',campana:'Campana',silbato:'Silbato',fanfarria:'Fanfarria',alarma:'Alarma',ninguno:'Sin sonido'};
+  var actx=null;
+  function ctx(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+  function play(notes){
+    if(!actx)return;
+    var t0=actx.currentTime;
+    notes.forEach(function(n){try{
+      var o=actx.createOscillator(),g=actx.createGain(),s=t0+n[1];
+      o.type=n[3]||'sine';o.frequency.value=n[0];o.connect(g);g.connect(actx.destination);
+      g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.5,s+.02);g.gain.exponentialRampToValueAtTime(.001,s+n[2]);
+      o.start(s);o.stop(s+n[2]+.05);
+    }catch(e){}});
+  }
+  function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+
+  // Configuración
+  var cfg=Object.assign({warm:120,work:120,rest:60,rounds:6,sStart:'cuenta',sEnd:'fanfarria'},store.get('ritmo-cfg')||{});
+  function fmt(s){var m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r}
+  var refreshers=[];
+  var fields=[
+    {k:'warm',label:'Calentamiento',step:30,min:0,max:1800,t:1},
+    {k:'work',label:'Carrera por ronda',step:15,min:5,max:3600,t:1},
+    {k:'rest',label:'Descanso',step:15,min:0,max:1800,t:1},
+    {k:'rounds',label:'Rondas',step:1,min:1,max:50,t:0}
+  ];
+  fields.forEach(function(f){
+    var row=document.createElement('div');row.className='row';
+    row.innerHTML='<b>'+f.label+'</b><div class="step"><button type="button" aria-label="Menos">−</button><output></output><button type="button" aria-label="Más">+</button></div>';
+    var out=row.querySelector('output'),b=row.querySelectorAll('button');
+    function show(){out.textContent=f.t?fmt(cfg[f.k]):cfg[f.k]}
+    function chg(d){cfg[f.k]=Math.min(f.max,Math.max(f.min,cfg[f.k]+d*f.step));show();store.set('ritmo-cfg',cfg);idle()}
+    show();refreshers.push(show);b[0].onclick=function(){chg(-1)};b[1].onclick=function(){chg(1)};
+    $('cfg').appendChild(row);
+  });
+  function fill(sel,keys,cur,key){
+    keys.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=NAMES[k];if(k===cur)o.selected=true;sel.appendChild(o)});
+    sel.onchange=function(){cfg[key]=sel.value;store.set('ritmo-cfg',cfg);ctx();play(SND[sel.value])};
+  }
+  fill($('sStart'),['cuenta','campana','silbato','ninguno'],cfg.sStart,'sStart');
+  fill($('sEnd'),['fanfarria','campana','alarma','ninguno'],cfg.sEnd,'sEnd');
+  $('gear').onclick=function(){$('sheet').hidden=false};
+  $('close').onclick=function(){$('sheet').hidden=true};
+  $('sheet').onclick=function(e){if(e.target===this)this.hidden=true};
+
+  // Cronómetro basado en reloj absoluto (Date.now)
+  var phases=[],idx=0,remain=0,endAt=0,running=false,started=false,timer=null,lock=null,last=null;
+  var meta=document.querySelector('meta[name=theme-color]');
+  var COL={idle:'#0B1220',warm:'#E08A00',work:'#2447E8',rest:'#079A6B',paused:'#4A5568',done:'#6A35E0'};
+  function build(){
+    phases=[];
+    if(cfg.warm>0)phases.push({t:'warm',name:'Calentamiento',s:cfg.warm});
+    for(var i=1;i<=cfg.rounds;i++){
+      phases.push({t:'work',name:'¡A correr!',s:cfg.work,r:i});
+      if(cfg.rest>0&&i<cfg.rounds)phases.push({t:'rest',name:'Descanso',s:cfg.rest,r:i});
+    }
+  }
+  function total(){build();return phases.reduce(function(a,p){return a+p.s},0)}
+  function setP(p){$('p1').dataset.p=p;meta.content=COL[p]||COL.idle}
+  function render(){
+    var ph=phases[idx];
+    if(!started){setP('idle');$('phase').textContent='Listo para salir';$('time').textContent=fmt(total());$('round').textContent='Duración total de la salida';$('fill').style.width='0';return}
+    if(!ph){setP('done');$('phase').textContent='¡Lo lograste!';$('time').textContent='0:00';$('round').textContent=cfg.rounds+' rondas completas';$('fill').style.width='100%';return}
+    setP(running?ph.t:'paused');
+    $('phase').textContent=running?ph.name:'En pausa';
+    $('time').textContent=fmt(Math.max(0,Math.ceil(remain/1000)));
+    $('round').textContent=ph.t==='warm'?'Antes de la primera ronda':'Ronda '+ph.r+' de '+cfg.rounds;
+    $('fill').style.width=Math.min(100,Math.max(0,100*(1-remain/(ph.s*1000))))+'%';
+  }
+  function btn(){$('go').textContent=!started?'Empezar':(idx>=phases.length?'Otra vez':(running?'Pausar':'Seguir'));$('gear').disabled=started&&idx<phases.length;$('gear').style.opacity=$('gear').disabled?.35:1}
+  function wake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){lock=l}).catch(function(){})}catch(e){}}
+  function unwake(){try{if(lock){lock.release();lock=null}}catch(e){}}
+  function loop(){
+    if(!running)return;
+    var now=Date.now();
+    remain=endAt-now;
+    while(running&&remain<=0){
+      idx++;
+      if(idx>=phases.length){running=false;clearInterval(timer);unwake();play(SND[cfg.sEnd]);buzz([300,100,300,100,600]);render();btn();return}
+      var ph=phases[idx];
+      var extra=Math.abs(remain);
+      var dur=ph.s*1000;
+      remain=dur-extra;
+      endAt=now+remain;
+      last=null;
+      play(ph.t==='rest'?[[660,0,.25],[660,.3,.25]]:[[1000,0,.2],[1000,.25,.2],[1400,.5,.35]]);
+      buzz(ph.t==='rest'?[200]:[200,100,200]);
+    }
+    if(running){
+      var c=Math.ceil(remain/1000);
+      if(c<=3&&c>0&&c!==last){last=c;play([[520,0,.12]])}
+    }
+    render();
+  }
+  function idle(){if(started&&running)return;started=false;running=false;clearInterval(timer);idx=0;unwake();build();render();btn()}
+  $('go').onclick=function(){
+    ctx();
+    if(started&&idx>=phases.length)idle();
+    if(!started){build();started=true;idx=0;remain=phases[0].s*1000;play(SND[cfg.sStart]);buzz([200])}
+    else if(running){running=false;clearInterval(timer);unwake();render();btn();return}
+    running=true;endAt=Date.now()+remain;last=null;wake();
+    clearInterval(timer);timer=setInterval(loop,200);render();btn();
+  };
+  $('reset').onclick=function(){running=false;started=false;clearInterval(timer);idle()};
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible'&&running){
+      ctx();
+      loop();
+      wake();
+    }
+  });
+  idle();
+
+  // Objetivos
+  var goals=store.get('ritmo-goals')||store.get('run-goals')||[];
+  function save(){store.set('ritmo-goals',goals)}
+  function drawG(){
+    var ul=$('glist');ul.innerHTML='';
+    goals.forEach(function(g,i){
+      var li=document.createElement('li');if(g.ok)li.className='ok';
+      var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!g.ok;cb.id='g'+g.id;
+      var lb=document.createElement('label');lb.htmlFor=cb.id;lb.textContent=g.text;
+      var d=document.createElement('button');d.className='del';d.type='button';d.textContent='✕';d.setAttribute('aria-label','Borrar objetivo');
+      cb.onchange=function(){g.ok=cb.checked;save();drawG()};
+      d.onclick=function(){goals.splice(i,1);save();drawG()};
+      li.appendChild(cb);li.appendChild(lb);li.appendChild(d);ul.appendChild(li);
+    });
+    var done=goals.filter(function(g){return g.ok}).length;
+    $('gempty').hidden=goals.length>0;
+    $('gcount').textContent=goals.length?done+' de '+goals.length+' logrados':'';
+    $('gbar').style.width=goals.length?(100*done/goals.length)+'%':'0';
+  }
+  $('gform').onsubmit=function(e){e.preventDefault();var v=$('gin').value.trim();if(!v)return;goals.unshift({id:Date.now(),text:v,ok:false});$('gin').value='';save();drawG()};
+  drawG();
+})();
+</script>
+</body>
+</html>
