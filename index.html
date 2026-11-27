@@ -30,6 +30,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #p1[data-p=warm]{--sbg:#E08A00;--sfg:#fff}
 #p1[data-p=work]{--sbg:#2447E8;--sfg:#fff}
 #p1[data-p=rest]{--sbg:#079A6B;--sfg:#fff}
+#p1[data-p=cool]{--sbg:#0284C7;--sfg:#fff}
 #p1[data-p=paused]{--sbg:#4A5568;--sfg:#fff}
 #p1[data-p=done]{--sbg:#6A35E0;--sfg:#fff}
 .top{display:flex;justify-content:space-between;align-items:center}
@@ -184,15 +185,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   }
   function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 
-  // Configuración
-  var cfg=Object.assign({warm:120,work:120,rest:60,rounds:6,sStart:'cuenta',sEnd:'fanfarria'},store.get('ritmo-cfg')||{});
+  // Configuración (incluye enfriamiento después de las rondas)
+  var cfg=Object.assign({warm:120,work:120,rest:60,rounds:6,cool:120,sStart:'cuenta',sEnd:'fanfarria'},store.get('ritmo-cfg')||{});
+  if(typeof cfg.cool!=='number')cfg.cool=120;
   function fmt(s){var m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r}
   var refreshers=[];
   var fields=[
     {k:'warm',label:'Calentamiento',step:30,min:0,max:1800,t:1},
     {k:'work',label:'Carrera por ronda',step:15,min:5,max:3600,t:1},
     {k:'rest',label:'Descanso',step:15,min:0,max:1800,t:1},
-    {k:'rounds',label:'Rondas',step:1,min:1,max:50,t:0}
+    {k:'rounds',label:'Rondas',step:1,min:1,max:50,t:0},
+    {k:'cool',label:'Enfriamiento',step:30,min:0,max:1800,t:1}
   ];
   fields.forEach(function(f){
     var row=document.createElement('div');row.className='row';
@@ -216,7 +219,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // Cronómetro basado en reloj absoluto (Date.now)
   var phases=[],idx=0,remain=0,endAt=0,running=false,started=false,timer=null,lock=null,last=null;
   var meta=document.querySelector('meta[name=theme-color]');
-  var COL={idle:'#0B1220',warm:'#E08A00',work:'#2447E8',rest:'#079A6B',paused:'#4A5568',done:'#6A35E0'};
+  var COL={idle:'#0B1220',warm:'#E08A00',work:'#2447E8',rest:'#079A6B',cool:'#0284C7',paused:'#4A5568',done:'#6A35E0'};
   function build(){
     phases=[];
     if(cfg.warm>0)phases.push({t:'warm',name:'Calentamiento',s:cfg.warm});
@@ -224,6 +227,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       phases.push({t:'work',name:'¡A correr!',s:cfg.work,r:i});
       if(cfg.rest>0&&i<cfg.rounds)phases.push({t:'rest',name:'Descanso',s:cfg.rest,r:i});
     }
+    if(cfg.cool>0)phases.push({t:'cool',name:'Enfriamiento',s:cfg.cool});
   }
   function total(){build();return phases.reduce(function(a,p){return a+p.s},0)}
   function setP(p){$('p1').dataset.p=p;meta.content=COL[p]||COL.idle}
@@ -234,7 +238,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     setP(running?ph.t:'paused');
     $('phase').textContent=running?ph.name:'En pausa';
     $('time').textContent=fmt(Math.max(0,Math.ceil(remain/1000)));
-    $('round').textContent=ph.t==='warm'?'Antes de la primera ronda':'Ronda '+ph.r+' de '+cfg.rounds;
+    $('round').textContent=ph.t==='warm'?'Antes de la primera ronda':(ph.t==='cool'?'Vuelta a la calma':'Ronda '+ph.r+' de '+cfg.rounds);
     $('fill').style.width=Math.min(100,Math.max(0,100*(1-remain/(ph.s*1000))))+'%';
   }
   function btn(){$('go').textContent=!started?'Empezar':(idx>=phases.length?'Otra vez':(running?'Pausar':'Seguir'));$('gear').disabled=started&&idx<phases.length;$('gear').style.opacity=$('gear').disabled?.35:1}
@@ -253,8 +257,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       remain=dur-extra;
       endAt=now+remain;
       last=null;
-      play(ph.t==='rest'?[[660,0,.25],[660,.3,.25]]:[[1000,0,.2],[1000,.25,.2],[1400,.5,.35]]);
-      buzz(ph.t==='rest'?[200]:[200,100,200]);
+      play(ph.t==='cool'?[[520,0,.3],[440,.35,.45]]:(ph.t==='rest'?[[660,0,.25],[660,.3,.25]]:[[1000,0,.2],[1000,.25,.2],[1400,.5,.35]]));
+      buzz(ph.t==='rest'||ph.t==='cool'?[200]:[200,100,200]);
     }
     if(running){
       var c=Math.ceil(remain/1000);
